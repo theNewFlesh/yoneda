@@ -49,3 +49,4 @@ class Functor[A](ABC):
         Returns:
             Functor[B]: Functor of B.
         '''
+        pass
