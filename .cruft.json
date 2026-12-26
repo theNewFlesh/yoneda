@@ -1,6 +1,6 @@
 {
   "template": "https://github.com/theNewFlesh/cookiecutter-datalus",
-  "commit": "3ef2411f99763ecd273a13960c2bbb3bf9cd439f",
+  "commit": "e9b2c6e886b6760b30b71ad1293aa9fc8b83b75f",
   "checkout": null,
   "skip": [
     "__init__\\.py$",
@@ -53,7 +53,7 @@
       "initial_repo_version": "0.1.2",
       "status_bar_color": "#B6ECF3",
       "_template": "https://github.com/theNewFlesh/cookiecutter-datalus",
-      "_commit": "3ef2411f99763ecd273a13960c2bbb3bf9cd439f"
+      "_commit": "e9b2c6e886b6760b30b71ad1293aa9fc8b83b75f"
     }
   },
   "directory": null
