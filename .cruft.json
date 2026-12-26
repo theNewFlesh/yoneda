@@ -4,6 +4,7 @@
   "checkout": null,
   "skip": [
     "__init__\\.py$",
+    "\\.gitignore$",
     "\\.gitkeep$",
     "docker/config/.*\\.lock$",
     "docker/config/build\\.yaml",
@@ -20,6 +21,7 @@
     "cookiecutter": {
       "repo": "yoneda",
       "repo_type": "library",
+      "include_ai": "yes",
       "include_gcc": "no",
       "include_helm": "no",
       "include_mkdocs": "no",
@@ -30,10 +32,12 @@
       "include_pypi_badges": "yes",
       "include_secret_env": "no",
       "include_vscode_server": "no",
+      "include_vscode_volume": "yes",
       "port_prefix": "22",
       "git_user": "theNewFlesh",
       "git_host": "github",
       "git_organization": "theNewFlesh",
+      "git_project_id": "",
       "package_registry": "pypi",
       "docker_registry": "docker.io",
       "organization_url": "github.com",
