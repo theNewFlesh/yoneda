@@ -2,7 +2,6 @@ services:
   yoneda:
     container_name: yoneda
     image: yoneda:dev
-    platform: linux/arm64
     build:
       context: .
       dockerfile: dev.dockerfile
@@ -15,7 +14,14 @@ services:
       - config/dev-env
     volumes:
       - ../:/home/ubuntu/yoneda
-      - ~/.ssh:/home/ubuntu/.ssh:ro
       - ./config/jupyter:/home/ubuntu/.jupyter
+      - ./config/ipython:/home/ubuntu/.ipython
       - ./config/zshrc:/home/ubuntu/.zshrc
+      - ${HOST_SSH_DIR:-~/.ssh}:/home/ubuntu/.ssh:ro
+      - ${HOST_CLAUDE_CONFIG_DIR:-~/.claude}:/home/ubuntu/.claude
+      - ${HOST_CODEX_CONFIG_DIR:-~/.codex}:/home/ubuntu/.codex
+      - vscode:/vscode
     working_dir: "/home/ubuntu"
+volumes:
+  vscode:
+    name: vscode

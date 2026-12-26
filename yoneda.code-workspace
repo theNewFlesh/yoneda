@@ -1,6 +1,7 @@
 {
     "folders": [{"path": "./"}],
     "settings": {
+        "chat.agentsControl.enabled": "hidden",
         "debug.allowBreakpointsEverywhere": true,
         "editor.rulers": [80, 100],
         "editor.defaultFormatter": "charliermarsh.ruff",
@@ -9,10 +10,11 @@
         "mypy.targets": ["python"],
         "python.analysis.autoImportCompletions": true,
         "python.languageServer": "Pylance",
+        "python.testing.autoTestDiscoverOnSavePattern": "**/*_test.py",
+        "python.testing.autoTestDiscoverOnSaveEnabled": false,
         "python.testing.pytestArgs": ["-c=docker/config/pyproject.toml"],
         "python.testing.pytestEnabled": true,
         "python.testing.unittestEnabled": false,
-        "pythonTestExplorer.testFramework": "pytest",
         "[python]": {
             "editor.defaultFormatter": "charliermarsh.ruff"
         },
@@ -24,8 +26,7 @@
         "ruff.enable": true,
         "terminal.integrated.defaultProfile.linux": "zsh",
         "terminal.integrated.defaultProfile.osx": "zsh",
-        "testExplorer.codeLens": true,
-        "todo-tree.filtering.excludeGlobs": [
+        "better-todo-tree.filtering.excludeGlobs": [
             "**/docs/**/*.*",
             "**/public/**/*.*",
         ],
@@ -33,7 +34,10 @@
             "zsh": {"path": "/bin/zsh"}
         },
         "search.exclude": {
+            "**/.git": true,
+            "**/dev.lock": true,
             "**/docs": true,
+            "**/prod.lock": true,
             "**/public": true,
         },
         "files.associations": {
@@ -130,22 +134,6 @@
                     "'${input:pypi_token}'",
                     "'${input:pypi_comment}'",
                     "'${input:pypi_url}'"
-                ],
-                "dependsOn": [
-                    "[test] prod"
-                ]
-            },
-            {
-                "label": "[build] publish-test",
-                "detail": "Publish pip package of repo to test PyPi",
-                "icon": {"id": "tools", "color": "terminal.ansiBlue"},
-                "command": [
-                    "source $X_TOOLS_PATH &&",
-                    "_x_build_publish",
-                    "'${input:pypi_user}'",
-                    "'${input:pypi_token}'",
-                    "'${input:pypi_comment}'",
-                    "'${input:pypi_test_url}'"
                 ],
                 "dependsOn": [
                     "[test] prod"
@@ -377,7 +365,7 @@
             {
                 "label": "[session] python",
                 "detail": "Run python session with dev dependencies",
-                "icon": {"id": "beaker", "color": "terminal.ansiWhite"},
+                "icon": {"id": "python", "color": "terminal.ansiWhite"},
                 "command": [
                     "source $X_TOOLS_PATH &&",
                     "x_session_python"

@@ -7,7 +7,6 @@ export REPO="yoneda"
 export REPO_DIR="$HOME/$REPO"
 export REPO_SNAKE_CASE=`echo $REPO | sed 's/-/_/g'`
 export REPO_SUBPACKAGE="$REPO_DIR/python/$REPO_SNAKE_CASE"
-export REPO_COMMAND_FILE="$REPO_SUBPACKAGE/command.py"
 export BUILD_DIR="$HOME/build"
 export CONFIG_DIR="$REPO_DIR/docker/config"
 export DOCS_DIR="$REPO_DIR/docs"
@@ -23,6 +22,7 @@ export SPHINX_DIR="$REPO_DIR/sphinx"
 export TEST_MAX_PROCS=16
 export TEST_PROCS="auto"
 export TEST_VERBOSITY=0
+export UV_LINK_MODE=copy
 export VSCODE_SERVER="$HOME/.vscode-server/bin/*/bin/code-server"
 alias cp=cp  # "cp -i" default alias asks you if you want to clobber files
 alias rolling-pin="/home/ubuntu/.local/bin/rolling-pin"
@@ -137,6 +137,10 @@ _x_gen_pdm_files () {
 
     # .pdm-python
     _x_env_get_python $1 $2 > $PDM_DIR/.pdm-python;
+
+    # global pdm config (these items are ignored in project pdm.toml)
+    pdm config cache_dir "$PDM_DIR/cache";
+    pdm config venv.location "$PDM_DIR/envs";
 
     # pdm.toml
     rolling-pin toml $CONFIG_DIR/pdm.toml \
@@ -307,7 +311,7 @@ x_build_edit_prod_dockerfile () {
         's/ARG VERSION/COPY \--chown=ubuntu:ubuntu dist\/pkg.tar.gz \/home\/ubuntu\/pkg.tar.gz/' \
         $REPO_DIR/docker/prod.dockerfile;
     sed --in-place -E \
-        's/pdm add -v .*==\$VERSION/pdm add -v \/home\/ubuntu\/pkg.tar.gz/' \
+        's/pdm add -v .*==\$VERSION"/pdm add -v \/home\/ubuntu\/pkg.tar.gz/' \
         $REPO_DIR/docker/prod.dockerfile;
 }
 
@@ -641,15 +645,21 @@ x_quickstart () {
 }
 
 # SESSION-FUNCTIONS-------------------------------------------------------------
+_x_kill_session () {
+    # Kill processes which match given process name
+    # args: process name
+    ps aux \
+        | grep "$1" \
+        | grep -vE 'grep|s6' \
+        | awk '{print $2}' \
+        | parallel 'kill -9 {}';
+}
+
 x_session_lab () {
     # Run jupyter lab server
     x_env_activate_dev;
     echo "${CYAN2}JUPYTER LAB${CLEAR}\n";
-    ps aux \
-        | grep jupyter \
-        | grep -vE 'grep|s6' \
-        | awk '{print $2}' \
-        | parallel 'kill -9 {}';
+    _x_kill_session jupyter;
     jupyter lab \
         --allow-root \
         --ip=0.0.0.0 \
@@ -666,6 +676,7 @@ x_session_server () {
     # Run application server
     x_env_activate_dev;
     echo "${CYAN2}SERVER${CLEAR}\n";
+    _x_kill_session app.py;
     python3 $REPO_SUBPACKAGE/server/app.py;
 }
 
@@ -703,6 +714,22 @@ x_test_dev () {
         --verbosity $TEST_VERBOSITY \
         --durations 20 \
         $REPO_SUBPACKAGE;
+}
+
+x_test_file () {
+    # Run test on given file
+    # args: python file, regex=''
+    x_env_activate_dev;
+    echo "${CYAN2}TESTING $1${CLEAR}\n";
+    cd $REPO_DIR;
+    pytest \
+        --config-file $CONFIG_DIR/pyproject.toml \
+        --maxprocesses $TEST_MAX_PROCS \
+        --numprocesses $TEST_PROCS \
+        --verbosity $TEST_VERBOSITY \
+        --durations 20 \
+        "$1" ${2:+-k} ${2:+"$2"};
+    cd $REPO_DIR;
 }
 
 x_test_fast () {
@@ -860,5 +887,5 @@ x_vscode_reinstall_extensions () {
     cat $REPO_DIR/.devcontainer.json \
         | jq '.customizations.vscode.extensions[]' \
         | sed 's/"//g' \
-        | parallel "$VSCODE_SERVER --install-extension {}";
+        | parallel -j 1 "$VSCODE_SERVER --install-extension {}";
 }

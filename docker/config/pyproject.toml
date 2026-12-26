@@ -20,7 +20,6 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -42,9 +41,11 @@ documentation = "https://theNewFlesh.github.io/yoneda"
 
 [tool.pdm.dev-dependencies]
 lab = [
-    "jupyterlab-git>=0.39.3",
-    "jupyterlab-henanigans>=0.2.2",
     "jupyterlab",
+    "jupyterlab-git>=0.39.3",
+    "jupyterlab-henanigans>=0.4.4",
+    "jupyterlab-lsp>=5.3.0",
+    "pyrefly>=1.5.3",
 ]
 dev = [
     "myst-parser>=4.0.0",
@@ -64,7 +65,7 @@ test = [
 ]
 
 [tool.pytest.ini_options]
-cache_dir = "/home/ubuntu/.pytest_cache"
+cache_dir = "/home/ubuntu/.cache/pytest"
 filterwarnings = [
     # "ignore::UserWarning",
     # "ignore::DeprecationWarning",
@@ -107,11 +108,15 @@ inline-quotes = "single"
 select = ["E", "F"]
 ignore = ["E731"]
 
+[[tool.pdm.source]]
+name = "testpypi"
+url = "https://test.pypi.org/simple"
+
 [tool.uv]
 cache-dir = "/home/ubuntu/pdm/cache"
 
 [tool.mypy]
-cache_dir = "/home/ubuntu/.mypy_cache"
+cache_dir = "/home/ubuntu/.cache/mypy"
 python_version = "3.13"
 ignore_missing_imports = true
 warn_no_return = false
@@ -119,7 +124,5 @@ pretty = true
 warn_unused_ignores = true
 
 [build-system]
-requires = [
-    "pdm-pep517>=1.0.0",
-]
-build-backend = "pdm.pep517.api"
+requires = ["pdm-backend>=2.5.0"]
+build-backend = "pdm.backend"
