@@ -16,12 +16,12 @@ class Functor[A](ABC):
 
     A functor F has two parts:
 
-    ========= ============== ==========================
-    part      implementation signature
-    ========= ============== ==========================
-    objects   subclass       A -> F[A]
-    morphisms fmap           (A -> B) -> (F[A] -> F[B])
-    ========= ============== ==========================
+    ======== ============== ==========================
+    part     implementation signature
+    ======== ============== ==========================
+    objects  subclass       A -> F[A]
+    morphism fmap           (A -> B) -> (F[A] -> F[B])
+    ======== ============== ==========================
 
     An instance is not a functor. It is a value of type F[A].
 
@@ -38,7 +38,7 @@ class Functor[A](ABC):
     @abstractmethod
     def fmap[B](self, func: C[[A], B]) -> 'Functor[B]':
         '''
-        Functor map: (A -> B) -> FA -> FB
+        Functor map: (A -> B) -> F[A] -> F[B]
 
         Must return a value of the same functor F and preserve its structure.
         Subclasses should narrow the return type, e.g. Maybe[B].
