@@ -1,6 +1,14 @@
 yoneda
 ======
 
+base
+----
+.. automodule:: yoneda.base
+    :members:
+    :private-members:
+    :undoc-members:
+    :show-inheritance:
+
 basic
 -----
 .. automodule:: yoneda.basic
