@@ -76,15 +76,15 @@ class Applicative[A](Functor[A]):
 
     Laws every subclass must satisfy:
 
-    ============ ======================================================
+    ============ ==========================================
     name         law
-    ============ ======================================================
-    identity     X.ap( pure(id) ) == X
-    homomorphism pure(a).ap( pure(f) ) == pure( f(a) )
-    interchange  pure(a).ap(u) == u.ap( pure( f -> f(a) ))
-    composition  X.ap(u).ap(v) == X.ap( u.ap( v.ap( pure(compose))))
+    ============ ==========================================
+    composition  X.ap(u ; v) == X.ap(u).ap(v)
     fmap         X.fmap(f) == X.ap( pure(f) )
-    ============ ======================================================
+    homomorphism pure(a).ap( pure(f) ) == pure( f(a) )
+    identity     X.ap( pure(id) ) == X
+    interchange  pure(a).ap(u) == u.ap( pure( f -> f(a) ) )
+    ============ ==========================================
     '''
 
     @classmethod
