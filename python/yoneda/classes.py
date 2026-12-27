@@ -174,7 +174,8 @@ class Monad[A](Applicative[A]):
         Bind: (A -> M[B]) -> M[A] -> M[B]
 
         Must return a value of the same Monad M and preserve its structure.
-        Subclasses should narrow the return type.
+        Subclasses must raise an error if func returns a value of a type of a
+        different monad.
 
         Args:
             func (function): Pure function (A -> M[B]).
@@ -235,6 +236,78 @@ class Monad[A](Applicative[A]):
             Monad[B]: Monad of B.
         '''
         return self.bind(lambda a: self.pure(func(a)))
+
+
+class Comonad[A](Functor[A]):
+    '''
+    Abstract base class of Comonad, narrowed by subclasses.
+    Comonad is a comonoid in the category of endofunctors, which are on the
+    category of Python types and pure total functions.
+
+    A Comonad W has four parts:
+
+    ======== ============== =============================
+    part     implementation signature
+    ======== ============== =============================
+    objects  subclass       A -> W[A]
+    morphism extract        W[A] -> A
+    morphism extend         (W[A] -> B) -> (W[A] -> W[B])
+    morphism fmap           (A -> B) -> (W[A] -> W[B])
+    ======== ============== =============================
+
+    An instance is not a Comonad. It is a value of type W[A].
+
+    Laws every subclass must satisfy:
+
+    ============== ==========================================
+    name           law
+    ============== ==========================================
+    fmap           X.fmap(f) == X.extend( extract ; f )
+    left identity  X.extend(extract) == X
+    right identity X.extend(f).extract() == f(X)
+    associativity  X.extend(f ; g) == X.extend(f).extend(g)
+    ============== ==========================================
+    '''
+
+    @abstractmethod
+    def extract(self) -> A:
+        '''
+        Extract: W[A] -> A
+
+        Extracts value from Comonad.
+
+        Returns:
+            object: Value inside Comonad.
+        '''
+        pass
+
+    @abstractmethod
+    def extend[B](self, func: 'C[[Comonad[A]], B]') -> 'Comonad[B]':
+        '''
+        Extend: (W[A] -> B) -> W[A] -> W[B]
+
+        Args:
+            func (function): Comonad to data function.
+
+        Returns:
+            Comonad[B]: Comonad of B.
+        '''
+        pass
+
+    def fmap[B](self, func: C[[A], B]) -> 'Comonad[B]':
+        '''
+        Functor map: (A -> B) -> W[A] -> W[B]
+
+        Must return a value of the same Comonad W and preserve its structure.
+        Subclasses should narrow the return type.
+
+        Args:
+            func (function): Pure function (A -> B).
+
+        Returns:
+            Comonad[B]: Comonad of B.
+        '''
+        return self.extend(lambda w: func(w.extract()))
 
 
 @dc.dataclass(frozen=True)
