@@ -1,187 +1,170 @@
-from typing import Callable, Generic, TypeVar  # noqa: F401
+from typing import Callable as C  # noqa: F401
 
-import math
 from dataclasses import dataclass
 
-import yoneda.monad as ym
-from yoneda.monad import Monad
-from yoneda.base import Functor
-
-A = TypeVar('A')
-B = TypeVar('B')
-C = TypeVar('C')
+from yoneda.base import Bimonad, Monad
 # ------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
-class IdentityFunctor[A](Functor[A]):
-    '''
-    Identity functor. Holds exactly one value and adds no structure to it.
-
-    ======== =============== ============================
-    part     implementation  signature
-    ======== =============== ============================
-    objects  IdentityFunctor A -> ID[A]
-    morphism fmap            (A -> B) -> (ID[A] -> ID[B])
-    ======== =============== ============================
-
-    Instances are immutable and compare by value, so both functor laws can be
-    tested with ==.
-    '''
+class Identity[A](Bimonad[A]):
     _data: A
 
-    def fmap[B](self, func: Callable[[A], B]) -> 'IdentityFunctor[B]':
-        '''
-        Functor map: (A -> B) -> ID[A] -> ID[B]
-
-        Args:
-            func (function): Pure function (A -> B).
-
-        Returns:
-            IdentityFunctor[B]: IdentityFunctor of B.
-        '''
-        return IdentityFunctor(func(self._data))
-
-
-class Maybe(Monad, Generic[A]):
     @classmethod
-    def just(cls, value):
-        # type: (A) -> Maybe[A]
-        '''
-        Just constructor for Maybe class.
+    def pure[B](cls, data: B) -> 'Identity[B]':
+        return Identity(data)
 
-        Args:
-            value (object): Non-null value.
+    def bind[B](self, func: 'C[[A], Monad[B]]') -> 'Identity[B]':
+        result = func(self._data)
+        if not isinstance(result, Identity):
+            raise TypeError(f'{result} is not an Identity.')
+        return result
 
-        Returns:
-            Maybe: Maybe monad of value.
-        '''
-        return cls(value)
+    def extend[B](self, func: 'C[[Identity[A]], B]') -> 'Identity[B]':
+        return self.pure(func(self))
 
-    @classmethod
-    def nothing(cls):
-        # type: () -> Maybe
-        '''
-        Nothing constructor for Maybe class.
+    def extract(self) -> A:
+        return self._data
 
-        Returns:
-            Maybe: Nothing monad.
-        '''
-        return cls(None)
+# class Maybe(ym.Monad, Generic[A]):
+#     @classmethod
+#     def just(cls, value):
+#         # type: (A) -> Maybe[A]
+#         '''
+#         Just constructor for Maybe class.
 
-    def __repr__(self):
-        # type: () -> str
-        '''String representation of monad.'''
-        if self.state == 'just':
-            return f'Just({self._data})'
-        return 'Nothing'
+#         Args:
+#             value (object): Non-null value.
 
-    @property
-    def state(self):
-        # type: () -> str
-        '''State of monad. Either just or nothing.'''
-        data = self._data
-        if data is None or (isinstance(data, float) and math.isnan(data)):
-            return 'nothing'
-        return 'just'
+#         Returns:
+#             Maybe: Maybe monad of value.
+#         '''
+#         return cls(value)
+
+#     @classmethod
+#     def nothing(cls):
+#         # type: () -> Maybe
+#         '''
+#         Nothing constructor for Maybe class.
+
+#         Returns:
+#             Maybe: Nothing monad.
+#         '''
+#         return cls(None)
+
+#     def __repr__(self):
+#         # type: () -> str
+#         '''String representation of monad.'''
+#         if self.state == 'just':
+#             return f'Just({self._data})'
+#         return 'Nothing'
+
+#     @property
+#     def state(self):
+#         # type: () -> str
+#         '''State of monad. Either just or nothing.'''
+#         data = self._data
+#         if data is None or (isinstance(data, float) and math.isnan(data)):
+#             return 'nothing'
+#         return 'just'
 
 
-# ------------------------------------------------------------------------------
+# # ------------------------------------------------------------------------------
 
 
-class Try(Monad, Generic[A]):
-    @classmethod
-    def success(cls, value):
-        # type: (A) -> Try[A]
-        '''
-        Success constructor for Try class.
+# class Try(ym.Monad, Generic[A]):
+#     @classmethod
+#     def success(cls, value):
+#         # type: (A) -> Try[A]
+#         '''
+#         Success constructor for Try class.
 
-        Args:
-            value (object): Non-error value.
+#         Args:
+#             value (object): Non-error value.
 
-        Returns:
-            Maybe: Try monad of value.
-        '''
-        return ym.succeed(cls, value)
+#         Returns:
+#             Maybe: Try monad of value.
+#         '''
+#         return ym.succeed(cls, value)
 
-    @classmethod
-    def failure(cls, error):
-        # type: (Exception) -> Try[Exception]
-        '''
-        Success constructor for Try class.
+#     @classmethod
+#     def failure(cls, error):
+#         # type: (Exception) -> Try[Exception]
+#         '''
+#         Success constructor for Try class.
 
-        Args:
-            error (Exception): Error.
+#         Args:
+#             error (Exception): Error.
 
-        Returns:
-            Maybe: Try monad of error.
-        '''
-        return ym.fail(cls, error)
+#         Returns:
+#             Maybe: Try monad of error.
+#         '''
+#         return ym.fail(cls, error)
 
-    def __repr__(self):
-        # type: () -> str
-        '''String representation of monad.'''
-        return f'{self.state.capitalize()}({self._data})'
+#     def __repr__(self):
+#         # type: () -> str
+#         '''String representation of monad.'''
+#         return f'{self.state.capitalize()}({self._data})'
 
-    @property
-    def state(self):
-        # type: () -> str
-        '''State of monad. Either success or failure.'''
-        if isinstance(self._data, Exception):
-            return 'failure'
-        return 'success'
+#     @property
+#     def state(self):
+#         # type: () -> str
+#         '''State of monad. Either success or failure.'''
+#         if isinstance(self._data, Exception):
+#             return 'failure'
+#         return 'success'
 
-    def fmap(self, func):
-        # type: (Callable[[A], B]) -> Try[B | Exception]
-        '''
-        Functor map: (A -> B) -> MB
+#     def fmap(self, func):
+#         # type: (C[[A], B]) -> Try[B | Exception]
+#         '''
+#         Functor map: (A -> B) -> MB
 
-        Given a function A to B, return a Monad of B (MB).
-        Example: m.fmap(lambda x: x + 2)
+#         Given a function A to B, return a Monad of B (MB).
+#         Example: m.fmap(lambda x: x + 2)
 
-        Args:
-            func (function): Function (A -> B).
+#         Args:
+#             func (function): Function (A -> B).
 
-        Returns:
-            Try[B]: Try Monad of B.
-        '''
-        try:
-            return super().fmap(func)  # type: ignore
-        except Exception as error:
-            return self.fail(error)
+#         Returns:
+#             Try[B]: Try Monad of B.
+#         '''
+#         try:
+#             return super().fmap(func)  # type: ignore
+#         except Exception as error:
+#             return self.fail(error)
 
-    def bind(self, func):
-        # type: (Callable[[A], Monad[B]]) -> Try[B | Exception]
-        '''
-        Bind: (A -> MB) -> MB
+#     def bind(self, func):
+#         # type: (C[[A], Monad[B]]) -> Try[B | Exception]
+#         '''
+#         Bind: (A -> MB) -> MB
 
-        Given a function A to MB, return a Monad of B (MB).
+#         Given a function A to MB, return a Monad of B (MB).
 
-        Args:
-            func (function): Function (A -> MB).
+#         Args:
+#             func (function): Function (A -> MB).
 
-        Returns:
-            Try[B]: Try Monad of B.
-        '''
-        try:
-            return super().bind(func)  # type: ignore
-        except Exception as error:
-            return self.fail(error)
+#         Returns:
+#             Try[B]: Try Monad of B.
+#         '''
+#         try:
+#             return super().bind(func)  # type: ignore
+#         except Exception as error:
+#             return self.fail(error)
 
-    def app(self, monad_func):
-        # type: (Monad[Callable[[A], B]]) -> Try[B | Exception]
-        '''
-        Applicative: M(A -> B) -> MB
+#     def app(self, monad_func):
+#         # type: (Monad[C[[A], B]]) -> Try[B | Exception]
+#         '''
+#         Applicative: M(A -> B) -> MB
 
-        Given a Monad of a function A to B, return a Monad of B (MB).
+#         Given a Monad of a function A to B, return a Monad of B (MB).
 
-        Args:
-            monad_func (Monad): Monad of function (A -> B).
+#         Args:
+#             monad_func (Monad): Monad of function (A -> B).
 
-        Returns:
-            Try[B]: Try Monad of B.
-        '''
-        try:
-            return super().app(monad_func)  # type: ignore
-        except Exception as error:
-            return self.fail(error)
+#         Returns:
+#             Try[B]: Try Monad of B.
+#         '''
+#         try:
+#             return super().app(monad_func)  # type: ignore
+#         except Exception as error:
+#             return self.fail(error)
