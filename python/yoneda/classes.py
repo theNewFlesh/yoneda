@@ -310,6 +310,137 @@ class Comonad[A](Functor[A]):
         return self.extend(lambda w: func(w.extract()))
 
 
+class Bimonad[A](Monad[A], Comonad[A]):
+    '''
+    Abstract base class of Bimonad, narrowed by subclasses.
+    Bimonad is both a Monad and a Comonad on the same endofunctor, with laws that
+    make them agree. The endofunctor is on the category of Python types and pure
+    total functions.
+
+    A Bimonad Z has seven parts:
+
+    ======== ============== =============================
+    part     implementation signature
+    ======== ============== =============================
+    objects  subclass       A -> Z[A]
+    morphism fmap           (A -> B) -> (Z[A] -> Z[B])
+    morphism pure           A -> Z[A]
+    morphism ap             Z[A -> B] -> (Z[A] -> Z[B])
+    morphism bind           (A -> Z[B]) -> (Z[A] -> Z[B])
+    morphism extract        Z[A] -> A
+    morphism extend         (Z[A] -> B) -> (Z[A] -> Z[B])
+    ======== ============== =============================
+
+    An instance is not a Bimonad. It is a value of type Z[A].
+
+    Laws every subclass must satisfy:
+
+    ===================== =================================================
+    name                  law
+    ===================== =================================================
+    composition           X.ap(u ; v) == X.ap(u).ap(v)
+    homomorphism          pure(a).ap( pure(f) ) == pure( f(a) )
+    identity              X.ap( pure(id) ) == X
+    interchange           pure(a).ap(u) == u.ap( pure( f -> f(a) ) )
+    ap                    X.ap(u) == u.bind( f -> X.fmap(f) )
+    bind left identity    pure(a).bind(f) == f(a)
+    bind right identity   X.bind(pure) == X
+    bind associativity    X.bind(f ; g) == X.bind(f).bind(g)
+    extend left identity  X.extend(extract) == X
+    extend right identity X.extend(f).extract() == f(X)
+    extend associativity  X.extend(f ; g) == X.extend(f).extend(g)
+    fmap ap               X.fmap(f) == X.ap( pure(f) )
+    fmap extend           X.fmap(f) == X.extend( extract ; f )
+    bind extend           X.bind( f ; pure ) == X.extend( extract ; f )
+    pure extract          pure(a).extract() == a
+    bind extract          X.bind(f).extract() == f( X.extract() ).extract()
+    pure extend           pure(a).extend(f) == pure( f( pure(a) ) )
+    ===================== =================================================
+    '''
+
+    @classmethod
+    @abstractmethod
+    def pure[B](cls, data: B) -> 'Bimonad[B]':
+        '''
+        Pure: B -> Z[B]
+
+        Construct a Bimonad of B.
+
+        Args:
+            data (object): Data to be wrapped.
+
+        Returns:
+            Bimonad[B]: Bimonad of B.
+        '''
+        pass
+
+    @abstractmethod
+    def bind[B](self, func: 'C[[A], Monad[B]]') -> 'Bimonad[B]':
+        '''
+        Bind: (A -> Z[B]) -> Z[A] -> Z[B]
+
+        Must return a value of the same Bimonad Z and preserve its structure.
+        Subclasses must raise an error if func returns a value of a type of a
+        different monad.
+
+        Args:
+            func (function): Pure function (A -> Z[B]).
+
+        Returns:
+            Bimonad[B]: Bimonad of B.
+        '''
+        pass
+
+    @abstractmethod
+    def extend[B](self, func: 'C[[Comonad[A]], B]') -> 'Bimonad[B]':
+        '''
+        Extend: (Z[A] -> B) -> Z[A] -> Z[B]
+
+        Args:
+            func (function): Bimonad to data function.
+
+        Returns:
+            Bimonad[B]: Bimonad of B.
+        '''
+        pass
+
+    def ap[B](self, func: 'Applicative[C[[A], B]]') -> 'Bimonad[B]':
+        '''
+        Ap: Z[A -> B] -> Z[A] -> Z[B]
+
+        Apply a function inside Z to a value inside Z.
+        The function must be inside the same bimonad Z as self. This method only
+        checks that func is a Bimonad. Subclasses must reject other Bimonads.
+
+        Args:
+            func (Bimonad): Function inside Z: Z[A -> B].
+
+        Raises:
+            TypeError: If func is not a Bimonad.
+
+        Returns:
+            Bimonad[B]: Bimonad of B.
+        '''
+        if not isinstance(func, Bimonad):
+            raise TypeError(f'{func} is not a Bimonad.')
+        return func.bind(self.fmap)
+
+    def fmap[B](self, func: C[[A], B]) -> 'Bimonad[B]':
+        '''
+        Functor map: (A -> B) -> Z[A] -> Z[B]
+
+        Must return a value of the same Bimonad Z and preserve its structure.
+        Subclasses should narrow the return type.
+
+        Args:
+            func (function): Pure function (A -> B).
+
+        Returns:
+            Bimonad[B]: Bimonad of B.
+        '''
+        return self.bind(lambda a: self.pure(func(a)))
+
+
 @dc.dataclass(frozen=True)
 class IdentityFunctor[A](Functor[A]):
     '''
