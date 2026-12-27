@@ -1,13 +1,13 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable as C
 
-from lunchbox.infix import BitwiseInfix, LogicInfix
+from lunchbox.infix import ArithmeticInfix, MathInfix
 
 # TODO: switch to 3.12 and up
 # ------------------------------------------------------------------------------
 
 
-class Functor[A](LogicInfix, ABC):
+class Functor[A](ArithmeticInfix, MathInfix, ABC):
     '''
     Abstract base class of Functor, narrowed by subclasses.
     Functor is an endofunctor on the category of Python types and pure total
@@ -33,21 +33,21 @@ class Functor[A](LogicInfix, ABC):
     composition X.fmap(f ; g) == X.fmap(f).fmap(g)
     =========== ==================================
 
-    Infix operators:
+    Infix operators all have equal precedence, so chains run left to right:
 
-    ====== =========
-    infix  method
-    ====== =========
-    X & f  X.fmap(f)
-    ====== =========
+    ===== =========
+    infix method
+    ===== =========
+    X / f X.fmap(f)
+    ===== =========
     '''
 
-    _infix_lookup = {'&': 'fmap'}
+    _infix_lookup = {'/': 'fmap'}
 
     def __init__(self) -> None:
         '''
-        Construct Functor. Does not call super().__init__, because LogicInfix
-        would replace _infix_lookup with an empty table.
+        Construct Functor. Does not call super().__init__, because ArithmeticInfix
+        and MathInfix would replace _infix_lookup with an empty table.
         '''
         pass
 
@@ -99,17 +99,17 @@ class Applicative[A](Functor[A]):
     interchange  pure(a).ap(u) == u.ap( pure( f -> f(a) ) )
     ============ ==========================================
 
-    Infix operators:
+    Infix operators all have equal precedence, so chains run left to right:
 
-    ====== =========
-    infix  method
-    ====== =========
-    X & f  X.fmap(f)
-    X ^ u  X.ap(u)
-    ====== =========
+    ===== =========
+    infix method
+    ===== =========
+    X / f X.fmap(f)
+    X * u X.ap(u)
+    ===== =========
     '''
 
-    _infix_lookup = {'&': 'fmap', '^': 'ap'}
+    _infix_lookup = {'/': 'fmap', '*': 'ap'}
 
     @classmethod
     @abstractmethod
@@ -160,7 +160,7 @@ class Applicative[A](Functor[A]):
         return self.ap(self.pure(func))
 
 
-class Monad[A](Applicative[A], BitwiseInfix):
+class Monad[A](Applicative[A]):
     '''
     Abstract base class of Monad, narrowed by subclasses.
     Monad is a monoid in the category of endofunctors, which are on the category
@@ -196,18 +196,19 @@ class Monad[A](Applicative[A], BitwiseInfix):
     ap             X.ap(u) == u.bind( f -> X.fmap(f) )
     ============== ==========================================
 
-    Infix operators:
+    Infix operators all have equal precedence, so chains run left to right:
 
     ====== =========
     infix  method
     ====== =========
-    X & f  X.fmap(f)
-    X ^ u  X.ap(u)
-    X >> f X.bind(f)
+    X / f  X.fmap(f)
+    X * u  X.ap(u)
+    X // f X.bind(f)
+    X % Y  X.then(Y)
     ====== =========
     '''
 
-    _infix_lookup = {'&': 'fmap', '^': 'ap', '>>': 'bind'}
+    _infix_lookup = {'/': 'fmap', '*': 'ap', '//': 'bind', '%': 'then'}
 
     @abstractmethod
     def bind[B](self, func: 'C[[A], Monad[B]]') -> 'Monad[B]':
@@ -323,7 +324,18 @@ class Comonad[A](Functor[A]):
     right identity X.extend(f).extract() == f(X)
     associativity  X.extend(f ; g) == X.extend(f).extend(g)
     ============== ==========================================
+
+    Infix operators all have equal precedence, so chains run left to right:
+
+    ===== ===========
+    infix method
+    ===== ===========
+    X / f X.fmap(f)
+    X @ f X.extend(f)
+    ===== ===========
     '''
+
+    _infix_lookup = {'/': 'fmap', '@': 'extend'}
 
     @abstractmethod
     def extract(self) -> A:
@@ -412,7 +424,27 @@ class Bimonad[A](Monad[A], Comonad[A]):
     bind extract          X.bind(f).extract() == f( X.extract() ).extract()
     pure extend           pure(a).extend(f) == pure( f( pure(a) ) )
     ===================== =================================================
+
+    Infix operators all have equal precedence, so chains run left to right:
+
+    ====== ===========
+    infix  method
+    ====== ===========
+    X / f  X.fmap(f)
+    X * u  X.ap(u)
+    X // f X.bind(f)
+    X % Y  X.then(Y)
+    X @ f  X.extend(f)
+    ====== ===========
     '''
+
+    _infix_lookup = {
+        '/': 'fmap',
+        '*': 'ap',
+        '//': 'bind',
+        '%': 'then',
+        '@': 'extend',
+    }
 
     @classmethod
     @abstractmethod
