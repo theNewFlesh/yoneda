@@ -9,14 +9,6 @@ base
     :undoc-members:
     :show-inheritance:
 
-basic
------
-.. automodule:: yoneda.basic
-   :members:
-   :private-members:
-   :special-members:
-   :show-inheritance:
-
 classes
 -------
 .. automodule:: yoneda.classes
@@ -32,4 +24,3 @@ monad
    :private-members:
    :special-members:
    :show-inheritance:
-
