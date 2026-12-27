@@ -435,8 +435,22 @@ x_docs_sphinx () {
     # Generate sphinx rst files for all python modules
     echo "${CYAN2}GENERATING SPHINX RST FILES${CLEAR}\n";
 
-    # modules.rst
+    # flat package: no subpackages, so document all modules in modules.rst
     local tmp=`find $REPO_SUBPACKAGE -mindepth 1 -maxdepth 1 -type d`;
+    if [ -z "$tmp" ]; then
+        local flat=` \
+            find $REPO_SUBPACKAGE -maxdepth 1 -type f -name '*.py' \
+            | grep -vE '(test|test_base|__init__|/command)\.py' \
+            | sed -E 's/.*\///' \
+            | sed -E 's/\.py$//' \
+            | sed -E "s/^/$REPO_SNAKE_CASE./" \
+            | sort
+        `;
+        _x_docs_sphinx "$REPO_SNAKE_CASE" "$flat" > $SPHINX_DIR/modules.rst;
+        return;
+    fi;
+
+    # modules.rst
     local modules=`echo "$tmp" | sed -E 's/.*\//   /' | sort`;
     echo ".. toctree::
    :maxdepth: 4
