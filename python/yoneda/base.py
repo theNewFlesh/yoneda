@@ -1,12 +1,13 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable as C
-import dataclasses as dc
+
+from lunchbox.infix import BitwiseInfix, LogicInfix
 
 # TODO: switch to 3.12 and up
 # ------------------------------------------------------------------------------
 
 
-class Functor[A](ABC):
+class Functor[A](LogicInfix, ABC):
     '''
     Abstract base class of Functor, narrowed by subclasses.
     Functor is an endofunctor on the category of Python types and pure total
@@ -31,7 +32,24 @@ class Functor[A](ABC):
     identity    X.fmap(id) == X
     composition X.fmap(f ; g) == X.fmap(f).fmap(g)
     =========== ==================================
+
+    Infix operators:
+
+    ====== =========
+    infix  method
+    ====== =========
+    X & f  X.fmap(f)
+    ====== =========
     '''
+
+    _infix_lookup = {'&': 'fmap'}
+
+    def __init__(self) -> None:
+        '''
+        Construct Functor. Does not call super().__init__, because LogicInfix
+        would replace _infix_lookup with an empty table.
+        '''
+        pass
 
     @abstractmethod
     def fmap[B](self, func: C[[A], B]) -> 'Functor[B]':
@@ -80,7 +98,18 @@ class Applicative[A](Functor[A]):
     identity     X.ap( pure(id) ) == X
     interchange  pure(a).ap(u) == u.ap( pure( f -> f(a) ) )
     ============ ==========================================
+
+    Infix operators:
+
+    ====== =========
+    infix  method
+    ====== =========
+    X & f  X.fmap(f)
+    X ^ u  X.ap(u)
+    ====== =========
     '''
+
+    _infix_lookup = {'&': 'fmap', '^': 'ap'}
 
     @classmethod
     @abstractmethod
@@ -131,7 +160,7 @@ class Applicative[A](Functor[A]):
         return self.ap(self.pure(func))
 
 
-class Monad[A](Applicative[A]):
+class Monad[A](Applicative[A], BitwiseInfix):
     '''
     Abstract base class of Monad, narrowed by subclasses.
     Monad is a monoid in the category of endofunctors, which are on the category
@@ -166,7 +195,19 @@ class Monad[A](Applicative[A]):
     associativity  X.bind(f ; g) == X.bind(f).bind(g)
     ap             X.ap(u) == u.bind( f -> X.fmap(f) )
     ============== ==========================================
+
+    Infix operators:
+
+    ====== =========
+    infix  method
+    ====== =========
+    X & f  X.fmap(f)
+    X ^ u  X.ap(u)
+    X >> f X.bind(f)
+    ====== =========
     '''
+
+    _infix_lookup = {'&': 'fmap', '^': 'ap', '>>': 'bind'}
 
     @abstractmethod
     def bind[B](self, func: 'C[[A], Monad[B]]') -> 'Monad[B]':
@@ -236,6 +277,21 @@ class Monad[A](Applicative[A]):
             Monad[B]: Monad of B.
         '''
         return self.bind(lambda a: self.pure(func(a)))
+
+    def then[B](self, monad: 'Monad[B]') -> 'Monad[B]':
+        '''
+        Then: M[B] -> M[A] -> M[B]
+
+        Discard the value inside self, but keep its structure, then continue with
+        the given monad. The given monad must be the same monad M as self.
+
+        Args:
+            monad (Monad): Monad to continue with.
+
+        Returns:
+            Monad[B]: Monad of B.
+        '''
+        return self.bind(lambda _: monad)
 
 
 class Comonad[A](Functor[A]):
@@ -439,3 +495,18 @@ class Bimonad[A](Monad[A], Comonad[A]):
             Bimonad[B]: Bimonad of B.
         '''
         return self.bind(lambda a: self.pure(func(a)))
+
+    def then[B](self, monad: 'Monad[B]') -> 'Bimonad[B]':
+        '''
+        Then: Z[B] -> Z[A] -> Z[B]
+
+        Discard the value inside self, but keep its structure, then continue with
+        the given bimonad. The given bimonad must be the same bimonad Z as self.
+
+        Args:
+            monad (Bimonad): Bimonad to continue with.
+
+        Returns:
+            Bimonad[B]: Bimonad of B.
+        '''
+        return self.bind(lambda _: monad)
