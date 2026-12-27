@@ -1,11 +1,6 @@
-from typing import TypeVar  # noqa: F401
-
 from abc import ABC, abstractmethod
 from collections.abc import Callable as C
 import dataclasses as dc
-
-A = TypeVar('A')
-B = TypeVar('B')
 
 # TODO: switch to 3.12 and up
 # ------------------------------------------------------------------------------
@@ -61,7 +56,7 @@ class Applicative[A](Functor[A]):
     Applicative is an endofunctor on the category of Python types and pure total
     functions.
 
-    An Applicative P has three parts:
+    An Applicative P has four parts:
 
     ======== ============== ===========================
     part     implementation signature
@@ -134,6 +129,112 @@ class Applicative[A](Functor[A]):
             Applicative[B]: Applicative of B.
         '''
         return self.ap(self.pure(func))
+
+
+class Monad[A](Applicative[A]):
+    '''
+    Abstract base class of Monad, narrowed by subclasses.
+    Monad is a monoid in the category of endofunctors, which are on the category
+    of Python types and pure total functions.
+
+    A Monad M has five parts:
+
+    ======== ============== ===========================
+    part     implementation signature
+    ======== ============== ===========================
+    objects  subclass       A -> M[A]
+    morphism pure           A -> M[A]
+    morphism ap             M[A -> B] -> (M[A] -> M[B])
+    morphism fmap           (A -> B) -> (M[A] -> M[B])
+    morphism bind           (A -> M[B]) -> (M[A] -> M[B])
+    ======== ============== ===========================
+
+    An instance is not a Monad. It is a value of type M[A].
+
+    Laws every subclass must satisfy:
+
+    ============== ==========================================
+    name           law
+    ============== ==========================================
+    composition    X.ap(u ; v) == X.ap(u).ap(v)
+    fmap           X.fmap(f) == X.ap( pure(f) )
+    homomorphism   pure(a).ap( pure(f) ) == pure( f(a) )
+    identity       X.ap( pure(id) ) == X
+    interchange    pure(a).ap(u) == u.ap( pure( f -> f(a) ) )
+    left identity  pure(a).bind(f) == f(a)
+    right identity X.bind(pure) == X
+    associativity  X.bind(f ; g) == X.bind(f).bind(g)
+    ap             X.ap(u) == u.bind( f -> X.fmap(f) )
+    ============== ==========================================
+    '''
+
+    @abstractmethod
+    def bind[B](self, func: 'C[[A], Monad[B]]') -> 'Monad[B]':
+        '''
+        Bind: (A -> M[B]) -> M[A] -> M[B]
+
+        Must return a value of the same Monad M and preserve its structure.
+        Subclasses should narrow the return type.
+
+        Args:
+            func (function): Pure function (A -> M[B]).
+
+        Returns:
+            Monad[B]: Monad of B.
+        '''
+        pass
+
+    @classmethod
+    @abstractmethod
+    def pure[B](cls, data: B) -> 'Monad[B]':
+        '''
+        Pure: B -> M[B]
+
+        Construct a Monad of B.
+
+        Args:
+            data (object): Data to be wrapped.
+
+        Returns:
+            Monad[B]: Monad of B.
+        '''
+        pass
+
+    def ap[B](self, func: 'Applicative[C[[A], B]]') -> 'Monad[B]':
+        '''
+        Ap: M[A -> B] -> M[A] -> M[B]
+
+        Apply a function inside M to a value inside M.
+        The function must be inside the same monad M as self. This method only
+        checks that func is a Monad. Subclasses must reject other monads.
+
+        Args:
+            func (Monad): Function inside M: M[A -> B].
+
+        Raises:
+            TypeError: If func is not a Monad.
+
+        Returns:
+            Monad[B]: Monad of B.
+        '''
+        if not isinstance(func, Monad):
+            raise TypeError(f'{func} is not a Monad.')
+        return func.bind(self.fmap)
+
+    def fmap[B](self, func: C[[A], B]) -> 'Monad[B]':
+        '''
+        Functor map: (A -> B) -> M[A] -> M[B]
+
+        Must return a value of the same Monad M and preserve its structure.
+        Subclasses should narrow the return type, e.g. Maybe[B].
+
+        Args:
+            func (function): Pure function (A -> B).
+
+        Returns:
+            Monad[B]: Monad of B.
+        '''
+        return self.bind(lambda a: self.pure(func(a)))
 
 
 @dc.dataclass(frozen=True)
