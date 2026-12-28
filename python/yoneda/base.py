@@ -1,3 +1,27 @@
+'''
+Base contains the abstract base classes: Functor, Applicative, Monad, Comonad
+and Bimonad.
+
+Haskell equivalence table:
+
+    ======= ====== ======== ===== =========== ========================
+    **Python**     **Haskell**
+    -------------- ---------------------------------------------------
+    method  infix  function infix class       signature
+    ======= ====== ======== ===== =========== ========================
+    fmap    X / f  fmap     <$>   Functor     (a -> b) -> f a -> f b
+    pure           pure           Applicative a -> f a
+    ap      X * u           <*>   Applicative f (a -> b) -> f a -> f b
+    bind    X // f          >>=   Monad       m a -> (a -> m b) -> m b
+    then    X % Y           >>    Monad       m a -> m b -> m b
+    extract        extract        Comonad     w a -> a
+    extend  X @ f  extend   <<=   Comonad     (w a -> b) -> w a -> w b
+    ======= ====== ======== ===== =========== ========================
+
+Python methods take the box first, as self. So X / f, X * u and X @ f have their
+operands in the opposite order to the Haskell operators listed.
+'''
+
 from abc import ABC, abstractmethod
 from collections.abc import Callable as C
 
