@@ -102,6 +102,20 @@ class Maybe[A](Monad[A]):
             return 'Nothing'
         return f'Just({self._data!r})'
 
+    @property
+    def data(self) -> A | None:
+        '''
+        Any: The monad data.
+        '''
+        return self._data
+
+    @property
+    def constructor(self) -> str:
+        '''
+        str: The monad constructor.
+        '''
+        return self._constructor
+
 
 @dataclass(frozen=True)
 class Try[A](Monad[A]):
@@ -186,3 +200,17 @@ class Try[A](Monad[A]):
         if self._constructor == 'fail':
             return f'Fail({self._data!r})'
         return f'Success({self._data!r})'
+
+    @property
+    def data(self) -> A | Exception:
+        '''
+        Any: The monad data.
+        '''
+        return self._data
+
+    @property
+    def constructor(self) -> str:
+        '''
+        str: The monad constructor.
+        '''
+        return self._constructor
