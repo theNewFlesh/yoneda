@@ -103,99 +103,86 @@ class Maybe[A](Monad[A]):
         return f'Just({self._data!r})'
 
 
-# class Try(ym.Monad, Generic[A]):
-#     @classmethod
-#     def success(cls, value):
-#         # type: (A) -> Try[A]
-#         '''
-#         Success constructor for Try class.
+@dataclass(frozen=True)
+class Try[A](Monad[A]):
+    _constructor: str
+    _data: Any = None
 
-#         Args:
-#             value (object): Non-error value.
+    @classmethod
+    def success[B](cls, data: B) -> 'Try[B]':
+        '''
+        Construct a Try of a value.
 
-#         Returns:
-#             Maybe: Try monad of value.
-#         '''
-#         return ym.succeed(cls, value)
+        Args:
+            data (object): Value.
 
-#     @classmethod
-#     def failure(cls, error):
-#         # type: (Exception) -> Try[Exception]
-#         '''
-#         Success constructor for Try class.
+        Returns:
+            Try: Success of value.
+        '''
+        return Try('success', data)
 
-#         Args:
-#             error (Exception): Error.
+    @classmethod
+    def fail(cls, error: Exception) -> 'Try[Any]':
+        '''
+        Construct a Try of an error.
 
-#         Returns:
-#             Maybe: Try monad of error.
-#         '''
-#         return ym.fail(cls, error)
+        Args:
+            error (Exception): Error.
 
-#     def __repr__(self):
-#         # type: () -> str
-#         '''String representation of monad.'''
-#         return f'{self.state.capitalize()}({self._data})'
+        Returns:
+            Try: Fail of error.
+        '''
+        return Try('fail', error)
 
-#     @property
-#     def state(self):
-#         # type: () -> str
-#         '''State of monad. Either success or failure.'''
-#         if isinstance(self._data, Exception):
-#             return 'failure'
-#         return 'success'
+    def bind[B](self, func: 'C[[A], Monad[B]]') -> 'Try[B]':
+        '''
+        Bind: (A -> M[B]) -> M[A] -> M[B]
 
-#     def fmap(self, func):
-#         # type: (C[[A], B]) -> Try[B | Exception]
-#         '''
-#         Functor map: (A -> B) -> MB
+        Must return a value of the same Try M and preserve its structure.
+        If self is a failure, it is returned and func is not called.
+        Any Exception raised by func is caught and returned as a failure. Left
+        identity therefore only holds for functions that do not raise.
 
-#         Given a function A to B, return a Monad of B (MB).
-#         Example: m.fmap(lambda x: x + 2)
+        Args:
+            func (function): Pure function (A -> M[B]).
 
-#         Args:
-#             func (function): Function (A -> B).
+        Raises:
+            TypeError: If func does not return a Try.
 
-#         Returns:
-#             Try[B]: Try Monad of B.
-#         '''
-#         try:
-#             return super().fmap(func)  # type: ignore
-#         except Exception as error:
-#             return self.fail(error)
+        Returns:
+            Try[B]: Try of B.
+        '''
+        if self._constructor == 'fail':
+            return Try.fail(self._data)
 
-#     def bind(self, func):
-#         # type: (C[[A], Monad[B]]) -> Try[B | Exception]
-#         '''
-#         Bind: (A -> MB) -> MB
+        try:
+            result = func(self._data)
+        except Exception as error:
+            return Try.fail(error)
 
-#         Given a function A to MB, return a Monad of B (MB).
+        if not isinstance(result, Try):
+            raise TypeError(f'{result} is not a Try.')
+        return result
 
-#         Args:
-#             func (function): Function (A -> MB).
+    @classmethod
+    def pure[B](cls, data: B) -> 'Try[B]':
+        '''
+        Pure: B -> M[B]
 
-#         Returns:
-#             Try[B]: Try Monad of B.
-#         '''
-#         try:
-#             return super().bind(func)  # type: ignore
-#         except Exception as error:
-#             return self.fail(error)
+        Construct a Try of B.
 
-#     def app(self, monad_func):
-#         # type: (Monad[C[[A], B]]) -> Try[B | Exception]
-#         '''
-#         Applicative: M(A -> B) -> MB
+        Args:
+            data (object): Data to be wrapped.
 
-#         Given a Monad of a function A to B, return a Monad of B (MB).
+        Returns:
+            Try[B]: Try of B.
+        '''
+        return Try.success(data)
 
-#         Args:
-#             monad_func (Monad): Monad of function (A -> B).
-
-#         Returns:
-#             Try[B]: Try Monad of B.
-#         '''
-#         try:
-#             return super().app(monad_func)  # type: ignore
-#         except Exception as error:
-#             return self.fail(error)
+    def __repr__(self) -> str:
+        '''
+        str: Success(value) or Fail(error)
+        '''
+        if self._constructor == 'fail':
+            return f'Fail({self._data!r})'
+        return f'Success({self._data!r})'
