@@ -12,15 +12,7 @@ base
 classes
 -------
 .. automodule:: yoneda.classes
-   :members:
-   :private-members:
-   :special-members:
-   :show-inheritance:
-
-monad
------
-.. automodule:: yoneda.monad
-   :members:
-   :private-members:
-   :special-members:
-   :show-inheritance:
+    :members:
+    :private-members:
+    :undoc-members:
+    :show-inheritance:
