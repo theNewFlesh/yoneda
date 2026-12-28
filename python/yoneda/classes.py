@@ -1,3 +1,4 @@
+from typing import Any  # noqa: F401
 from typing import Callable as C  # noqa: F401
 
 from dataclasses import dataclass
@@ -26,50 +27,80 @@ class Identity[A](Bimonad[A]):
     def extract(self) -> A:
         return self._data
 
-# class Maybe(ym.Monad, Generic[A]):
-#     @classmethod
-#     def just(cls, value):
-#         # type: (A) -> Maybe[A]
-#         '''
-#         Just constructor for Maybe class.
 
-#         Args:
-#             value (object): Non-null value.
+@dataclass(frozen=True)
+class Maybe[A](Monad[A]):
+    _constructor: str
+    _data: Any = None
 
-#         Returns:
-#             Maybe: Maybe monad of value.
-#         '''
-#         return cls(value)
+    @classmethod
+    def just[B](cls, data: B) -> 'Maybe[B]':
+        '''
+        Construct a Maybe of a value.
 
-#     @classmethod
-#     def nothing(cls):
-#         # type: () -> Maybe
-#         '''
-#         Nothing constructor for Maybe class.
+        Args:
+            data (object): Value.
 
-#         Returns:
-#             Maybe: Nothing monad.
-#         '''
-#         return cls(None)
+        Returns:
+            Maybe: Just value.
+        '''
+        return Maybe('just', data)
 
-#     def __repr__(self):
-#         # type: () -> str
-#         '''String representation of monad.'''
-#         if self.state == 'just':
-#             return f'Just({self._data})'
-#         return 'Nothing'
+    @classmethod
+    def nothing(cls) -> 'Maybe[Any]':
+        '''
+        Construct an empty Maybe.
 
-#     @property
-#     def state(self):
-#         # type: () -> str
-#         '''State of monad. Either just or nothing.'''
-#         data = self._data
-#         if data is None or (isinstance(data, float) and math.isnan(data)):
-#             return 'nothing'
-#         return 'just'
+        Returns:
+            Maybe: Nothing.
+        '''
+        return Maybe('nothing')
 
+    def bind[B](self, func: 'C[[A], Monad[B]]') -> 'Maybe[B]':
+        '''
+        Bind: (A -> M[B]) -> M[A] -> M[B]
 
-# # ------------------------------------------------------------------------------
+        Must return a value of the same Maybe M and preserve its structure.
+
+        Args:
+            func (function): Pure function (A -> M[B]).
+
+        Raises:
+            TypeError: If func does not return a Maybe.
+
+        Returns:
+            Maybe[B]: Maybe of B.
+        '''
+        if self._constructor == 'nothing':
+            return Maybe.nothing()
+
+        result = func(self._data)
+        if not isinstance(result, Maybe):
+            raise TypeError(f'{result} is not a Maybe.')
+        return result
+
+    @classmethod
+    def pure[B](cls, data: B) -> 'Maybe[B]':
+        '''
+        Pure: B -> M[B]
+
+        Construct a Maybe of B.
+
+        Args:
+            data (object): Data to be wrapped.
+
+        Returns:
+            Maybe[B]: Maybe of B.
+        '''
+        return Maybe.just(data)
+
+    def __repr__(self) -> str:
+        '''
+        str: Just(value) or Nothing
+        '''
+        if self._constructor == 'nothing':
+            return 'Nothing'
+        return f'Just({self._data!r})'
 
 
 # class Try(ym.Monad, Generic[A]):
