@@ -2,9 +2,106 @@ from typing import Any  # noqa: F401
 from typing import Callable as C  # noqa: F401
 
 from dataclasses import dataclass
+from functools import partial
+
+from lunchbox.infix import BitwiseInfix
 
 from yoneda.base import Bimonad, Monad
 # ------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Morphism(BitwiseInfix):
+    '''
+    Morphism wraps a function, so that it can be composed and curried with infix
+    operators. It can be used as a decorator.
+
+    Infix operators have equal precedence, so chains run left to right:
+
+    ====== ======= =================================
+    infix  name    signature
+    ====== ======= =================================
+    f >> g compose (A -> B) -> (B -> C) -> (A -> C)
+    f << a curry   ((A, B) -> C) -> A -> (B -> C)
+    ====== ======= =================================
+
+    Only one side of >> needs to be a Morphism.
+
+    Laws:
+
+    ============== ================================
+    name           law
+    ============== ================================
+    left identity  id >> f == f
+    right identity f >> id == f
+    associativity  (f >> g) >> h == f >> (g >> h)
+    ============== ================================
+
+    Args:
+        _func (function): Function to be wrapped.
+    '''
+    _func: C[..., Any]
+    _infix_lookup = {'>>': '_compose', 'r>>': '_rcompose', '<<': '_curry'}
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        '''
+        Call wrapped function.
+
+        Args:
+            *args (optional): Positional arguments.
+            **kwargs (optional): Keyword arguments.
+
+        Returns:
+            object: Result of function.
+        '''
+        return self._func(*args, **kwargs)
+
+    def _compose(self, func: C[..., Any]) -> 'Morphism':
+        '''
+        Compose: (A -> B) -> (B -> C) -> (A -> C)
+
+        Example: (f >> g)(a) == g(f(a))
+
+        Args:
+            func (function): Function to be called second.
+
+        Returns:
+            Morphism: Self, then func.
+        '''
+        if not callable(func):
+            return NotImplemented
+        return Morphism(lambda *args, **kwargs: func(self.__call__(*args, **kwargs)))
+
+    def _rcompose(self, func: C[..., Any]) -> 'Morphism':
+        '''
+        Compose, where the left function is not a Morphism.
+
+        Example: (func >> self)(a) == self(func(a))
+
+        Args:
+            func (function): Function to be called first.
+
+        Returns:
+            Morphism: Func, then self.
+        '''
+        if not callable(func):
+            return NotImplemented
+        return Morphism(func)._compose(self)
+
+    def _curry(self, data: Any) -> 'Morphism':
+        '''
+        Curry: ((A, B) -> C) -> A -> (B -> C)
+
+        Fills in the first argument of self.
+        Example: (f << a)(b) == f(a, b)
+
+        Args:
+            data (object): First argument.
+
+        Returns:
+            Morphism: Function of the remaining arguments.
+        '''
+        return Morphism(partial(self._func, data))
 
 
 @dataclass(frozen=True)
